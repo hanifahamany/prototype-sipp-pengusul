@@ -12,7 +12,24 @@ class UsulanControllerTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee(route('usulan.create'))
-            ->assertSee(route('usulan.show'));
+            ->assertSee(route('usulan.show'))
+            ->assertSee('hidden overflow-x-auto lg:block', false)
+            ->assertSee('divide-y divide-[#E5E7EB] lg:hidden', false)
+            ->assertSee('No. Surat Usul')
+            ->assertSee('title="Unduh belum tersedia"', false)
+            ->assertDontSee('href="#" title="Unduh"', false)
+            ->assertSee('group-data-[collapsed=true]/body:max-xl:block', false);
+    }
+
+    public function test_sidebar_marks_proposal_detail_and_communication_as_active(): void
+    {
+        $this->get(route('usulan.show'))
+            ->assertOk()
+            ->assertSee('title="Detail Usulan" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm group-data-[collapsed=true]/body:max-xl:justify-center group-data-[collapsed=true]/body:max-xl:px-0 bg-[#E2F2FD] font-medium text-[#0055B6]"', false);
+
+        $this->get(route('usulan.comm'))
+            ->assertOk()
+            ->assertSee('title="Komunikasi Usulan" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm group-data-[collapsed=true]/body:max-xl:justify-center group-data-[collapsed=true]/body:max-xl:px-0 bg-[#E2F2FD] font-medium text-[#0055B6]"', false);
     }
 
     public function test_create_page_displays_the_new_proposal_form_without_authentication(): void

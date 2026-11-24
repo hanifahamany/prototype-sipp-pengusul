@@ -64,7 +64,7 @@
             </div>
         </form>
 
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto lg:block">
             <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-[#F9FAFB] text-[#364153]">
                     <tr class="border-b border-[#E5E7EB]">
@@ -92,9 +92,9 @@
                             <td class="px-3 py-5">{{ $u['dibuat_oleh'] }}</td>
                             <td class="px-3 py-5">
                                 <div class="flex items-center gap-3">
-                                    <a href="{{ route('usulan.show') }}" title="Lihat" class="text-[#C5D500]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></a>
-                                    <a href="{{ route('usulan.comm') }}" title="Catatan" class="text-[#00A4FF]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></a>
-                                    <a href="#" title="Unduh" class="text-[#41BFD5]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></a>
+                                    <a href="{{ route('usulan.show') }}" title="Lihat detail" aria-label="Lihat detail" class="text-[#C5D500]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></a>
+                                    <a href="{{ route('usulan.comm') }}" title="Komunikasi usulan" aria-label="Komunikasi usulan" class="text-[#00A4FF]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></a>
+                                    <button type="button" disabled title="Unduh belum tersedia" aria-label="Unduh belum tersedia" class="cursor-not-allowed text-[#99A1AF]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></button>
                                     {{-- <a href="#" title="Lainnya" class="text-[#364153]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></a> --}}
                                 </div>
                             </td>
@@ -104,6 +104,53 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <div class="divide-y divide-[#E5E7EB] lg:hidden">
+            @forelse ($usulan as $u)
+                <article class="p-4 sm:p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-medium text-[#99A1AF]">Usulan #{{ $u['no'] }}</p>
+                            <p class="text-xs font-medium text-[#6A7282]">No. Registrasi</p>
+                            <h3 class="mt-1 text-sm font-semibold text-[#1E2939]">{{ $u['no_registrasi'] }}</h3>
+                        </div>
+                        <span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs text-white {{ $badge[$u['status']] ?? 'bg-[#99A1AF]' }}">{{ $u['status'] }}</span>
+                    </div>
+
+                    <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                        <div>
+                            <dt class="text-xs text-[#6A7282]">No. Surat Usul</dt>
+                            <dd class="mt-0.5 break-words text-[#364153]">{{ $u['no_surat'] }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-[#6A7282]">Tanggal</dt>
+                            <dd class="mt-0.5 text-[#364153]">{{ $u['tanggal'] }}</dd>
+                        </div>
+                        <div class="col-span-2">
+                            <dt class="text-xs text-[#6A7282]">Dibuat Oleh</dt>
+                            <dd class="mt-0.5 text-[#364153]">{{ $u['dibuat_oleh'] }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#F3F4F6] pt-3 text-sm">
+                        <a href="{{ route('usulan.show') }}" title="Lihat detail" class="inline-flex items-center gap-1.5 font-medium text-[#A6B500]">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>
+                            Lihat
+                        </a>
+                        <a href="{{ route('usulan.comm') }}" title="Komunikasi usulan" class="inline-flex items-center gap-1.5 font-medium text-[#008BD8]">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            Komunikasi
+                        </a>
+                        <span title="Unduh belum tersedia" aria-label="Unduh belum tersedia" class="inline-flex cursor-not-allowed items-center gap-1.5 text-[#99A1AF]">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                            Belum tersedia
+                        </span>
+                    </div>
+                </article>
+            @empty
+                <p class="px-6 py-10 text-center text-sm text-[#6A7282]">Tidak ada usulan yang cocok.</p>
+            @endforelse
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 py-4 text-sm text-[#4A5565]">

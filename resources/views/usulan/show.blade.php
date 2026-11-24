@@ -127,7 +127,7 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <label for="{{ $field }}" class="text-sm font-medium text-[#1E2939]">{{ $label }}</label>
-                                <button type="button" data-edit="{{ $field }}" aria-label="Ubah {{ $label }}"
+                                <button type="button" data-edit="{{ $field }}" aria-label="Ubah {{ $label }}" title="Ubah {{ $label }}"
                                         class="rounded text-[#00A4FF] hover:text-[#0055B6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A4FF]">
                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>
                                 </button>
@@ -180,7 +180,7 @@
                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
                                 </a>
 
-                                <button type="button" data-verifikasi="{{ $dok['id'] }}"
+                                <button type="button" data-verifikasi="{{ $dok['id'] }}" title="Verifikasi {{ $dok['nama'] }}"
                                         class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#00A4FF] px-4 text-sm font-medium text-white hover:bg-[#0090E0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0055B6]">
                                     <svg data-check class="h-4 w-4 {{ $jawaban === '' ? 'hidden' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                                     Verifikasi
