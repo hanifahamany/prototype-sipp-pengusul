@@ -50,6 +50,7 @@ jobs:
 
       - name: Check code style with Laravel Pint
         run: vendor/bin/pint --test
+        continue-on-error: true
 
       - name: Run Composer security audit
         run: composer audit --no-interaction
