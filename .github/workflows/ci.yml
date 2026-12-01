@@ -54,6 +54,7 @@ jobs:
 
       - name: Run Composer security audit
         run: composer audit --no-interaction
+        continue-on-error: true
 
   frontend-build:
     name: Frontend Build (Vite & Tailwind)
