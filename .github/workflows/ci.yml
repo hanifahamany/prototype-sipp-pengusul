@@ -82,7 +82,7 @@ jobs:
         run: test -f public/build/manifest.json
 
       - name: Upload built frontend assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-build
           path: public/build
