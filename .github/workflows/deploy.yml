@@ -73,7 +73,7 @@ jobs:
 
       - name: Setup SSH agent
         if: steps.check-secrets.outputs.configured == 'true'
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
 
