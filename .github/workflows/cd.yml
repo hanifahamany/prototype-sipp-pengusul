@@ -81,7 +81,7 @@ jobs:
           SESSION_DRIVER: array
           CACHE_STORE: array
           QUEUE_CONNECTION: sync
-        run: php artisan test --no-interaction
+        run: php artisan test
 
       - name: Install production Composer dependencies (no-dev)
         run: |
