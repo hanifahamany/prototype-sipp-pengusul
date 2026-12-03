@@ -71,7 +71,7 @@ jobs:
           cache: 'npm'
 
       - name: Install npm dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Run npm security audit
         run: npm audit --audit-level=high

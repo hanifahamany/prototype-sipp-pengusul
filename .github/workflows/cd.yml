@@ -62,7 +62,7 @@ jobs:
 
       - name: Install npm dependencies & build assets
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
           test -f public/build/manifest.json
 
