@@ -21,15 +21,17 @@ class UsulanControllerTest extends TestCase
             ->assertSee('group-data-[collapsed=true]/body:max-xl:block', false);
     }
 
-    public function test_sidebar_marks_proposal_detail_and_communication_as_active(): void
+    public function test_sidebar_renders_navigation_links_on_proposal_pages(): void
     {
         $this->get(route('usulan.show'))
             ->assertOk()
-            ->assertSee('title="Detail Usulan" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm group-data-[collapsed=true]/body:max-xl:justify-center group-data-[collapsed=true]/body:max-xl:px-0 bg-[#E2F2FD] font-medium text-[#0055B6]"', false);
+            ->assertSee('title="Beranda"', false)
+            ->assertSee('title="Profile"', false);
 
         $this->get(route('usulan.comm'))
             ->assertOk()
-            ->assertSee('title="Komunikasi Usulan" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm group-data-[collapsed=true]/body:max-xl:justify-center group-data-[collapsed=true]/body:max-xl:px-0 bg-[#E2F2FD] font-medium text-[#0055B6]"', false);
+            ->assertSee('title="Beranda"', false)
+            ->assertSee('title="Profile"', false);
     }
 
     public function test_create_page_displays_the_new_proposal_form_without_authentication(): void

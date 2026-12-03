@@ -11,9 +11,9 @@ class ProfileControllerTest extends TestCase
         $this->get(route('profile.edit'))
             ->assertOk()
             ->assertViewIs('profile.edit')
-            ->assertSee(' ')
-            ->assertSee(' ')
-            ->assertSee(' data dummy ');
+            ->assertSee('Pengusul Layanan Satyalancana')
+            ->assertSee('pengusul@sipp.id')
+            ->assertSee('Universitas ABC');
     }
 
     public function test_profile_cannot_be_updated_while_demo_data_is_used(): void
