@@ -1,0 +1,239 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test & Build Release Artifact (No DB)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, fileinfo
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer dev dependencies for verification
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Install npm dependencies & build assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          test -f public/build/manifest.json
+
+      - name: Prepare no-database test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+
+      - name: Check code style with Laravel Pint
+        run: vendor/bin/pint --test
+        continue-on-error: true
+
+      - name: Run PHPUnit tests
+        env:
+          SESSION_DRIVER: array
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+        run: php artisan test --no-interaction
+
+      - name: Install production Composer dependencies (no-dev)
+        run: |
+          rm -rf vendor
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --classmap-authoritative
+
+      - name: Package release archive
+        run: |
+          rm -f .env
+          tar -czf release.tar.gz \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='!.env.example' \
+            --exclude='storage/logs/*.log' \
+            --exclude='storage/framework/cache/data/*' \
+            --exclude='storage/framework/sessions/*' \
+            --exclude='storage/framework/views/*' \
+            .
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-package
+          path: release.tar.gz
+          retention-days: 7
+
+  github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [test-and-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-package
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release.tar.gz
+          generate_release_notes: true
+
+  deploy:
+    name: Deploy to Server (No DB)
+    runs-on: ubuntu-latest
+    needs: [test-and-build]
+    environment: ${{ inputs.environment || 'production' }}
+
+    steps:
+      - name: Check deployment secrets
+        id: check-secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_PATH" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH, or DEPLOY_SSH_KEY secret is not set. Skipping SSH deployment; release artifact is available in workflow artifacts."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release artifact
+        if: steps.check-secrets.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-package
+
+      - name: Setup SSH agent
+        if: steps.check-secrets.outputs.configured == 'true'
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Add server host key
+        if: steps.check-secrets.outputs.configured == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy release via SSH (Zero-downtime, No DB)
+        if: steps.check-secrets.outputs.configured == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          RELEASE_ID: ${{ github.run_number }}-${{ github.sha }}
+          PHP_BIN: ${{ vars.DEPLOY_PHP_BIN || 'php' }}
+          PHP_FPM_SERVICE: ${{ vars.DEPLOY_PHP_FPM_SERVICE || '' }}
+        run: |
+          scp -P "$DEPLOY_PORT" release.tar.gz "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/release-${RELEASE_ID}.tar.gz"
+
+          ssh -p "$DEPLOY_PORT" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+            set -euo pipefail
+
+            RELEASE_DIR="${DEPLOY_PATH}/releases/${RELEASE_ID}"
+            SHARED_DIR="${DEPLOY_PATH}/shared"
+
+            mkdir -p "\$RELEASE_DIR" "\$SHARED_DIR/storage/app/public" \
+              "\$SHARED_DIR/storage/framework/cache/data" \
+              "\$SHARED_DIR/storage/framework/sessions" \
+              "\$SHARED_DIR/storage/framework/views" \
+              "\$SHARED_DIR/storage/logs"
+
+            tar -xzf "/tmp/release-${RELEASE_ID}.tar.gz" -C "\$RELEASE_DIR"
+            rm -f "/tmp/release-${RELEASE_ID}.tar.gz"
+
+            if [ ! -f "\$SHARED_DIR/.env" ]; then
+              cp "\$RELEASE_DIR/.env.example" "\$SHARED_DIR/.env"
+              sed -i 's/^APP_ENV=.*/APP_ENV=production/' "\$SHARED_DIR/.env"
+              sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' "\$SHARED_DIR/.env"
+              ln -sfn "\$SHARED_DIR/.env" "\$RELEASE_DIR/.env"
+              (cd "\$RELEASE_DIR" && ${PHP_BIN} artisan key:generate --force)
+            else
+              ln -sfn "\$SHARED_DIR/.env" "\$RELEASE_DIR/.env"
+            fi
+
+            rm -rf "\$RELEASE_DIR/storage"
+            ln -sfn "\$SHARED_DIR/storage" "\$RELEASE_DIR/storage"
+
+            cd "\$RELEASE_DIR"
+            ${PHP_BIN} artisan storage:link --force || true
+            ${PHP_BIN} artisan optimize
+
+            ln -sfn "\$RELEASE_DIR" "${DEPLOY_PATH}/current"
+
+            if [ -n "${PHP_FPM_SERVICE}" ]; then
+              sudo systemctl reload "${PHP_FPM_SERVICE}" || true
+            fi
+
+            # Keep only the 5 most recent releases
+            cd "${DEPLOY_PATH}/releases"
+            ls -1dt */ | tail -n +6 | xargs -r rm -rf
+          EOF
+
+      - name: Verify deployment health endpoint
+        if: steps.check-secrets.outputs.configured == 'true' && vars.APP_HEALTH_URL != ''
+        env:
+          APP_HEALTH_URL: ${{ vars.APP_HEALTH_URL }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$APP_HEALTH_URL"
